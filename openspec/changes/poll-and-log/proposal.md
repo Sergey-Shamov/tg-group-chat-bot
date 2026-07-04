@@ -4,14 +4,14 @@ The bot needs a working connection to Telegram before any conversation behavior 
 
 ## What Changes
 
-- Introduce a .NET app that connects to a Telegram group via the Bot API and **polls** for updates.
-- Log each received update.
+- Introduce a .NET app that connects to a Telegram group via the Bot API and **receives** chat updates.
+- Log each received text message.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `telegram-integration`: Connect to the Telegram Bot API and poll for updates in a loop, receiving message updates from a chat.
+- `telegram-integration`: Connect to the Telegram Bot API and receive message updates from a chat.
 
 ### Modified Capabilities
 
@@ -20,5 +20,5 @@ The bot needs a working connection to Telegram before any conversation behavior 
 ## Impact
 
 - **New codebase**: a .NET console/host app — the foundation the rest of the project extends.
-- **External API**: Telegram Bot API (long polling `getUpdates`).
+- **External API**: Telegram Bot API.
 - **Config/secrets**: a bot token; a target chat the bot is a member of.

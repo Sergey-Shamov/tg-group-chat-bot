@@ -1,0 +1,1 @@
+- we will need to dynamically adjust telegram polling frequency based on the frequency of messages in the group, to keep up with the conversation. That said, agent latency will probably limit us here: there's no need to poll faster that the agent can process messages. 

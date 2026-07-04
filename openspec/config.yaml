@@ -1,0 +1,19 @@
+schema: extended
+
+# Project context (optional)
+# This is shown to AI when creating artifacts.
+context: |
+  Project: An AI chat bot that participates in group conversations as a
+  conversation PARTNER, not an assistant. Injected into Telegram group chats
+  via the Telegram Bot API.
+
+  Project vision in openspec/VISION.md.
+
+  Rules:
+  - READABILITY IS THE TOP QUALITY BAR. Educate the reader as fast as possible: the minimum text that conveys ALL truly relevant information. No wordiness, no filler, no beating around the bush. Know the purpose; cut what isn't relevant.
+  - A spec is read by someone with ZERO memory of the conversation that produced it. Never leak authoring history — a decision we reversed, an earlier draft, "what we discussed". Before each sentence, ask: does this state what the system DOES, or how we got here? Cut the latter. Tells: instead of / rather than / we decided / originally / now / the whole slice / those are later.
+  - State what the system does. Add "does NOT do X" only when a cold reader would plausibly assume X is in scope; otherwise it's dead weight.
+
+
+# Rules applied to YOU when generating each artifact. Not copied into the file.
+# rules:

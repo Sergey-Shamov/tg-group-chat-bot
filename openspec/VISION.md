@@ -57,4 +57,4 @@ Each of these is a future OpenSpec change. Order and grouping are not fixed; the
 
 ## First step
 
-A walking skeleton: **poll Telegram and log the updates**. It proves connectivity — a real foundation to build every capability on. Tracked as the change `poll-and-log`.
+A walking skeleton: **poll Telegram and log the updates**. It proves connectivity — a real foundation to build every capability on. Tracked as the change `c0001-poll-and-log`.

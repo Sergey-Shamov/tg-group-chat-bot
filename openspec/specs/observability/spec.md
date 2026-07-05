@@ -1,7 +1,7 @@
 # observability Specification
 
 ## Purpose
-TBD - created by archiving change c0002-persist-and-observe. Update Purpose after archive.
+Exposes the bot's health as OpenTelemetry counters — updates received, polling cycles, and polling errors — for external collection and aggregation.
 ## Requirements
 ### Requirement: Count updates received
 

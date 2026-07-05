@@ -1,7 +1,8 @@
 # message-store Specification
 
 ## Purpose
-TBD - created by archiving change c0002-persist-and-observe. Update Purpose after archive.
+A durable per-chat-id work queue: polled updates are persisted, claimed one chat at a time exclusively for processing, then removed on completion.
+
 ## Requirements
 ### Requirement: Persist polled updates
 

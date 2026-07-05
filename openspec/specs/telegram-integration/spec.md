@@ -1,7 +1,7 @@
 # telegram-integration Specification
 
 ## Purpose
-TBD - created by archiving change c0001-poll-and-log. Update Purpose after archive.
+Connects to the Telegram Bot API and continuously receives chat updates, tracking handled updates so none is processed twice.
 ## Requirements
 ### Requirement: Connect to Telegram
 

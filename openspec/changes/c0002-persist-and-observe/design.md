@@ -22,15 +22,15 @@ The app is a .NET Generic Host worker using EF Core. Backing services run in a l
 
 ## Decisions
 
-**Project structure: `Gcb.Core`, `Gcb.Database`, `Gcb.App`.**
+**Project structure: `Gcb.Core`, `Gcb.Database`, `Gcb.Api`.**
 The single worker project splits into three, so business logic is testable without the host and persistence is isolated from both.
 - `Gcb.Core` — domain logic and abstractions: update receiving, the message-store contract, telemetry instrumentation points. References neither of the others.
 - `Gcb.Database` — EF Core: `DbContext`, entities, migrations, and the message-store implementation. References `Gcb.Core`.
-- `Gcb.App` — host composition: DI wiring, configuration, startup, the worker. References `Gcb.Core` and `Gcb.Database`.
+- `Gcb.Api` — host composition: DI wiring, configuration, startup, the polling background service, and the `/health` and `/metrics` endpoints. References `Gcb.Core` and `Gcb.Database`.
 
-Dependencies point inward to `Gcb.Core`; nothing depends on `Gcb.App`.
+Dependencies point inward to `Gcb.Core`; nothing depends on `Gcb.Api`.
 
-Each source project has a matching test project: `Gcb.Core.Tests`, `Gcb.Database.Tests`, `Gcb.App.Tests`.
+Each source project has a matching test project: `Gcb.Core.Tests`, `Gcb.Database.Tests`, `Gcb.Api.Tests`.
 
 **Store: PostgreSQL via EF Core.**
 The claim flow needs transactional integrity — claim a chat, read its batch, later delete exactly that batch while newer arrivals survive — and per-chat exclusivity. A relational store expresses this with a primary key and ordinary transactions, no external coordination, no triggers. Chat message volume is trivial for PostgreSQL. Log stores (Kafka), key-value stores (Redis), and queues (RabbitMQ) make appends cheap but make transactional batch identity and dynamic per-key locking expensive; the trade is wrong for this workload. Schema is created and evolved by EF Core migrations.
@@ -56,11 +56,14 @@ The lock stores when it was taken, not when it expires. A reader computes a clai
 **Payload: the mapped update as JSON.**
 Each update is mapped to an application update type and stored in a single `jsonb` column via EF Core's owned-entity JSON mapping (`ToJson()`). The stored shape is the application type — small and controlled — not Telegram's raw object, so its deserialization surface is narrow and its evolution is a matter of keeping new fields optional. `jsonb` keeps the payload inspectable and queryable for debugging.
 
-**Metrics: OpenTelemetry to Prometheus, visualized in Grafana.**
-Three counters — updates received, polling cycles, polling errors — instrumented with the OpenTelemetry SDK. Counters (not gauges) so they aggregate over any window. Prometheus scrapes the app; Grafana reads Prometheus.
+**Metrics: OpenTelemetry exposed at a scrape endpoint, scraped by Prometheus, visualized in Grafana.**
+Three counters — updates received, polling cycles, polling errors — recorded through a `Meter` in `Gcb.Core`, kept free of any OpenTelemetry SDK dependency. `Gcb.Api` configures the OpenTelemetry SDK's Prometheus exporter to expose them at `/metrics`; Prometheus scrapes the app directly; Grafana reads Prometheus. Counters (not gauges) so they aggregate over any window.
+
+**`Gcb.Api` is a web app.**
+`Gcb.Api` is an ASP.NET Core minimal-API app hosting the polling background service and exposing two endpoints: `/health` (heartbeat) and `/metrics` (the Prometheus scrape endpoint). Serving these itself keeps the stack to the backends the bot depends on, with no metrics-forwarding component.
 
 **Container stack `tg-group-bot`.**
-A Compose stack running PostgreSQL, Prometheus, and Grafana. The app connects to these from the host. Configuration supplies the database connection and the metrics endpoint.
+A Compose stack running PostgreSQL, Prometheus, and Grafana. The app connects to these from the host, and Prometheus scrapes the app. Configuration supplies the database connection.
 
 **Tech stack**
 - EF Core 10 with `Npgsql.EntityFrameworkCore.PostgreSQL` (Npgsql provider for .NET 10).

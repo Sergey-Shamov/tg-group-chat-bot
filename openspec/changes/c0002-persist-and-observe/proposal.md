@@ -22,7 +22,7 @@ Polled updates are logged and discarded, so nothing downstream can act on them. 
 
 ## Impact
 
-- **Project structure**: split the single worker project into `Gcb.Core` (logic), `Gcb.Database` (EF Core store), and `Gcb.App` (composition and startup).
+- **Project structure**: split the single worker project into `Gcb.Core` (logic), `Gcb.Database` (EF Core store), and `Gcb.Api` (composition, startup, and the `/health` and `/metrics` endpoints).
 - **New capability code**: a store for updates and its claim/complete flow; instrumentation on the polling loop.
 - **Ingest path**: the poller writes each update to the store.
 - **Infrastructure**: a container stack `tg-group-bot` for local backing services (store, telemetry backend).

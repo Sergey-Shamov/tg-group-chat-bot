@@ -1,4 +1,8 @@
-using GroupChatBot.Configuration;
+using Gcb.Core.Configuration;
+using Gcb.Core.Observability;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Retry;
@@ -6,15 +10,18 @@ using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
-namespace GroupChatBot.Updates;
+namespace Gcb.Core.Updates;
 
 /// <summary>
-///     Background service that long-polls the Telegram Bot API for updates and logs received text messages.
-///     Persists the offset after each update so handled updates are not reprocessed, and retries transient failures.
+///     Background service that long-polls the Telegram Bot API for updates, persists each message update to the
+///     message store, and logs it. Persists the offset after each update so handled updates are not reprocessed,
+///     and retries transient failures.
 /// </summary>
 public sealed class UpdateReceiver(
     ITelegramBotClient client,
     OffsetStore offsetStore,
+    IServiceScopeFactory scopeFactory,
+    BotMetrics metrics,
     IOptions<TelegramOptions> options,
     ILogger<UpdateReceiver> logger) : BackgroundService
 {
@@ -30,6 +37,7 @@ public sealed class UpdateReceiver(
             MaxDelay = TimeSpan.FromSeconds(30),
             OnRetry = args =>
             {
+                metrics.PollingError();
                 logger.LogWarning(
                     args.Outcome.Exception,
                     "Transient failure receiving updates; retry {Attempt} in {Delay}.",
@@ -56,31 +64,40 @@ public sealed class UpdateReceiver(
                     cancellationToken: token),
                 stoppingToken);
 
-            foreach (var update in updates)
+            metrics.PollingCycle();
+
+            if (updates.Length > 0)
             {
-                Handle(update);
-                offset = update.Id + 1;
-                await offsetStore.WriteAsync(offset.Value, stoppingToken);
+                await using var scope = scopeFactory.CreateAsyncScope();
+                var store = scope.ServiceProvider.GetRequiredService<IMessageStore>();
+
+                foreach (var update in updates)
+                {
+                    metrics.UpdateReceived();
+                    await HandleAsync(store, update, stoppingToken);
+                    offset = update.Id + 1;
+                    await offsetStore.WriteAsync(offset.Value, stoppingToken);
+                }
             }
         }
     }
 
-    /// <summary> Logs a text message; other update types are recorded as received without message content. </summary>
-    private void Handle(Update update)
+    /// <summary> Persists a message update to the store and logs it; other update types are logged as received. </summary>
+    private async Task HandleAsync(IMessageStore store, Update update, CancellationToken cancellationToken)
     {
-        var message = update.Message;
-        if (message?.Text is { } text)
+        var mapped = ChatUpdateMapper.Map(update);
+        if (mapped is null)
         {
-            logger.LogInformation(
-                "Message in chat {ChatId} from {Sender} at {Timestamp:o}: {Text}",
-                message.Chat.Id,
-                message.From?.Username ?? message.From?.Id.ToString() ?? "unknown",
-                message.Date,
-                text);
+            logger.LogInformation("Received non-message update {UpdateId} of type {Type}.", update.Id, update.Type);
+            return;
         }
-        else
-        {
-            logger.LogInformation("Received non-text update {UpdateId} of type {Type}.", update.Id, update.Type);
-        }
+
+        await store.AppendAsync(mapped, cancellationToken);
+        logger.LogInformation(
+            "Persisted update {UpdateId} in chat {ChatId} from {Sender} at {Timestamp:o}.",
+            mapped.UpdateId,
+            mapped.ChatId,
+            mapped.SenderUsername ?? mapped.SenderId?.ToString() ?? "unknown",
+            mapped.MessageTimestamp);
     }
 }

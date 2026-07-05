@@ -1,6 +1,6 @@
 using Telegram.Bot;
 
-namespace GroupChatBot.Startup;
+namespace Gcb.Api.Startup;
 
 /// <summary>
 ///     Verifies the configured bot token against the Telegram Bot API on startup.

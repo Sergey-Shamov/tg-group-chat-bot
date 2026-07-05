@@ -1,8 +1,9 @@
 using System.Globalization;
-using GroupChatBot.Configuration;
+using Gcb.Core.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace GroupChatBot.Updates;
+namespace Gcb.Core.Updates;
 
 /// <summary> Persists the next getUpdates offset to a local file so handled updates are not reprocessed across restarts. </summary>
 public sealed class OffsetStore(IOptions<TelegramOptions> options, ILogger<OffsetStore> logger)

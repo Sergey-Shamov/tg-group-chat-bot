@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace GroupChatBot.Configuration;
+namespace Gcb.Core.Configuration;
 
 /// <summary> Configuration for connecting to and receiving updates from the Telegram Bot API. </summary>
 [ExcludeFromCodeCoverage]

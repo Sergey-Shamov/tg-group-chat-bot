@@ -1,3 +1,5 @@
+using Gcb.Core.History;
+
 namespace Gcb.Core.Updates;
 
 /// <summary>
@@ -16,10 +18,12 @@ public interface IMessageStore
     Task<ClaimedBatch?> ClaimAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Completes a claim: removes exactly the claimed updates and releases the chat, leaving updates that
-    ///     arrived for that chat after the claim was taken.
+    ///     Completes a claim, in one transaction: records the turn's history (the batch's member messages, plus the
+    ///     bot's reply when one was produced), removes exactly the claimed updates, and releases the chat — leaving
+    ///     updates that arrived for that chat after the claim was taken. <paramref name="botReply"/> is null when the
+    ///     bot did not reply.
     /// </summary>
-    Task CompleteAsync(ClaimedBatch batch, CancellationToken cancellationToken);
+    Task CompleteAsync(ClaimedBatch batch, ChatHistoryMessage? botReply, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Defers a claimed chat until the given instant: releases the chat and leaves its pending updates in place,

@@ -1,4 +1,5 @@
 using Gcb.Core.Configuration;
+using Gcb.Core.History;
 using Gcb.Core.Updates;
 using Gcb.Database.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -88,15 +89,26 @@ public sealed class PostgresMessageStore(
         };
     }
 
-    public async Task CompleteAsync(ClaimedBatch batch, CancellationToken cancellationToken)
+    public async Task CompleteAsync(ClaimedBatch batch, ChatHistoryMessage? botReply, CancellationToken cancellationToken)
     {
         var rowIds = batch.Updates.Select(update => update.RowId).ToArray();
+
+        // Record the turn, remove its updates, and release the chat as one unit: a turn cannot be discarded
+        // without being recorded, and a crash between the steps leaves none of them applied.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        dbContext.ChatHistory.Add(new ChatHistoryRow
+        {
+            ChatId = batch.ChatId,
+            Timestamp = timeProvider.GetUtcNow(),
+            Messages = BuildTurn(batch, botReply),
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         await dbContext.ChatUpdates
             .Where(row => rowIds.Contains(row.Id))
             .ExecuteDeleteAsync(cancellationToken);
 
-        // Release the lock; the chat stays in the registry, ready for future updates.
         await dbContext.ChatRegistry
             .Where(row => row.ChatId == batch.ChatId)
             .ExecuteUpdateAsync(
@@ -104,6 +116,31 @@ public sealed class PostgresMessageStore(
                     .SetProperty(row => row.LockedAt, (DateTimeOffset?)null)
                     .SetProperty(row => row.DelayedUntil, (DateTimeOffset?)null),
                 cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary> The turn's messages: the batch's updates as member messages, followed by the bot's reply when present. </summary>
+    private static List<ChatHistoryMessage> BuildTurn(ClaimedBatch batch, ChatHistoryMessage? botReply)
+    {
+        var messages = batch.Updates
+            .Select(claimed => claimed.Update)
+            .Select(update => new ChatHistoryMessage
+            {
+                Sender = MessageSender.Member,
+                SenderId = update.SenderId,
+                SenderUsername = update.SenderUsername,
+                Text = update.Text,
+                Timestamp = update.MessageTimestamp,
+            })
+            .ToList();
+
+        if (botReply is not null)
+        {
+            messages.Add(botReply);
+        }
+
+        return messages;
     }
 
     public async Task DeferAsync(long chatId, DateTimeOffset delayedUntil, CancellationToken cancellationToken)

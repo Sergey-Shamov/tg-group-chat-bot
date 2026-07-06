@@ -22,6 +22,50 @@ namespace Gcb.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Gcb.Database.Entities.ChatContextRow", b =>
+                {
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ChatId");
+
+                    b.ToTable("chat_context", (string)null);
+                });
+
+            modelBuilder.Entity("Gcb.Database.Entities.ChatHistoryRow", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<DateTimeOffset>("Timestamp")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("timestamp");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId", "Timestamp");
+
+                    b.ToTable("chat_history", (string)null);
+                });
+
             modelBuilder.Entity("Gcb.Database.Entities.ChatRegistryRow", b =>
                 {
                     b.Property<long>("ChatId")
@@ -63,6 +107,40 @@ namespace Gcb.Database.Migrations
                     b.HasIndex("ChatId", "Timestamp");
 
                     b.ToTable("chat_updates", (string)null);
+                });
+
+            modelBuilder.Entity("Gcb.Database.Entities.ChatHistoryRow", b =>
+                {
+                    b.OwnsMany("Gcb.Core.History.ChatHistoryMessage", "Messages", b1 =>
+                        {
+                            b1.Property<long>("ChatHistoryRowId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Sender");
+
+                            b1.Property<long?>("SenderId");
+
+                            b1.Property<string>("SenderUsername");
+
+                            b1.Property<string>("Text");
+
+                            b1.Property<DateTimeOffset?>("Timestamp");
+
+                            b1.HasKey("ChatHistoryRowId", "__synthesizedOrdinal");
+
+                            b1.ToTable("chat_history");
+
+                            b1
+                                .ToJson("messages")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ChatHistoryRowId");
+                        });
+
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Gcb.Database.Entities.ChatUpdateRow", b =>

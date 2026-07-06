@@ -1,3 +1,4 @@
+using Gcb.Core.History;
 using Gcb.Core.Updates;
 using Gcb.Database;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,8 @@ public sealed class PostgresMessageStoreTests(PostgresFixture fixture) : IClassF
         await using var dbContext = fixture.CreateContext();
         await dbContext.ChatUpdates.ExecuteDeleteAsync();
         await dbContext.ChatRegistry.ExecuteDeleteAsync();
+        await dbContext.ChatHistory.ExecuteDeleteAsync();
+        await dbContext.ChatContext.ExecuteDeleteAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -189,6 +192,68 @@ public sealed class PostgresMessageStoreTests(PostgresFixture fixture) : IClassF
         Assert.NotNull(await ClaimAsync(start, lease));
     }
 
+    [Fact]
+    public async Task CompleteAsync_records_a_history_entry_with_the_turns_member_messages()
+    {
+        await AppendAsync(chatId: 1, updateId: 1, text: "first");
+        await AppendAsync(chatId: 1, updateId: 2, text: "second");
+
+        var batch = await ClaimAsync();
+        Assert.NotNull(batch);
+        await CompleteAsync(batch);
+
+        await using var dbContext = fixture.CreateContext();
+        var entry = await dbContext.ChatHistory.AsNoTracking().SingleAsync(row => row.ChatId == 1);
+        Assert.Equal(2, entry.Messages.Count);
+        Assert.All(entry.Messages, m => Assert.Equal(MessageSender.Member, m.Sender));
+        Assert.Equal(["first", "second"], entry.Messages.Select(m => m.Text));
+    }
+
+    [Fact]
+    public async Task CompleteAsync_history_entry_survives_removal_of_the_updates()
+    {
+        await AppendAsync(chatId: 1, updateId: 1, text: "kept in history");
+
+        var batch = await ClaimAsync();
+        Assert.NotNull(batch);
+        await CompleteAsync(batch);
+
+        await using var dbContext = fixture.CreateContext();
+        // Updates are gone…
+        Assert.False(await dbContext.ChatUpdates.AnyAsync(row => row.ChatId == 1));
+        // …but the history entry remains.
+        Assert.True(await dbContext.ChatHistory.AnyAsync(row => row.ChatId == 1));
+    }
+
+    [Fact]
+    public async Task CompleteAsync_appends_the_bot_reply_to_the_history_entry()
+    {
+        await AppendAsync(chatId: 1, updateId: 1, text: "member says hi");
+
+        var batch = await ClaimAsync();
+        Assert.NotNull(batch);
+        var reply = new ChatHistoryMessage
+        {
+            Sender = MessageSender.Bot,
+            SenderUsername = "the_bot",
+            Text = "bot says hi back",
+            Timestamp = DateTimeOffset.UnixEpoch,
+        };
+
+        await using (var dbContext = fixture.CreateContext())
+        {
+            var store = StoreFactory.Create(dbContext, _time);
+            await store.CompleteAsync(batch, reply, CancellationToken.None);
+        }
+
+        await using var readContext = fixture.CreateContext();
+        var entry = await readContext.ChatHistory.AsNoTracking().SingleAsync(row => row.ChatId == 1);
+        Assert.Equal(2, entry.Messages.Count);
+        Assert.Equal(MessageSender.Member, entry.Messages[0].Sender);
+        Assert.Equal(MessageSender.Bot, entry.Messages[1].Sender);
+        Assert.Equal("bot says hi back", entry.Messages[1].Text);
+    }
+
     private async Task AppendAsync(long chatId, int updateId, string? text = null, TimeProvider? time = null)
     {
         await using var dbContext = fixture.CreateContext();
@@ -215,7 +280,7 @@ public sealed class PostgresMessageStoreTests(PostgresFixture fixture) : IClassF
     {
         await using var dbContext = fixture.CreateContext();
         var store = StoreFactory.Create(dbContext, _time);
-        await store.CompleteAsync(batch, CancellationToken.None);
+        await store.CompleteAsync(batch, botReply: null, CancellationToken.None);
     }
 
     private async Task DeferAsync(long chatId, DateTimeOffset delayedUntil, TimeProvider time)

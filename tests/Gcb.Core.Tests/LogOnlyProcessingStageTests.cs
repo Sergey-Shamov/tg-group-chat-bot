@@ -19,6 +19,7 @@ public sealed class LogOnlyProcessingStageTests
         await stage.ProcessAsync(batch, CancellationToken.None);
 
         Assert.Equal([42], store.Completed);
+        Assert.Null(store.LastBotReply);      // Log-only: no reply recorded to history.
         Assert.Equal(0, sender.EnqueueCount); // Nothing is sent in the log-only stage.
     }
 

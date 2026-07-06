@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Gcb.Core.History;
 using Gcb.Core.Updates;
 
 namespace Gcb.Core.Tests.Fakes;
@@ -14,6 +15,9 @@ public sealed class FakeMessageStore : IMessageStore
     /// <summary> Chat ids whose claims were completed, in order. </summary>
     public List<long> Completed { get; } = [];
 
+    /// <summary> The bot reply passed to the most recent completion (null when none was passed). </summary>
+    public ChatHistoryMessage? LastBotReply { get; private set; }
+
     /// <summary> Deferrals recorded as (chat id, until), in order. </summary>
     public List<(long ChatId, DateTimeOffset Until)> Deferred { get; } = [];
 
@@ -28,10 +32,11 @@ public sealed class FakeMessageStore : IMessageStore
     public Task<ClaimedBatch?> ClaimAsync(CancellationToken cancellationToken) =>
         Task.FromResult(_claims.TryDequeue(out var batch) ? batch : null);
 
-    public Task CompleteAsync(ClaimedBatch batch, CancellationToken cancellationToken)
+    public Task CompleteAsync(ClaimedBatch batch, ChatHistoryMessage? botReply, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Completed.Add(batch.ChatId);
+        LastBotReply = botReply;
         return Task.CompletedTask;
     }
 

@@ -32,6 +32,7 @@ public sealed class LogOnlyProcessingStage(
         var history = await historyReader.ReadRecentAsync(batch.ChatId, _historyWindow, cancellationToken);
         await agent.ConsiderAsync(batch, history, cancellationToken);
 
-        await store.CompleteAsync(batch, cancellationToken);
+        // Log-only: no agent, so no bot reply. Completion records the turn's member messages to history.
+        await store.CompleteAsync(batch, botReply: null, cancellationToken);
     }
 }

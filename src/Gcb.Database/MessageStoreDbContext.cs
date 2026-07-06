@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gcb.Database;
 
-/// <summary> EF Core context for the message store: the <c>chat_updates</c> queue and the <c>chat_registry</c> lock/deferral state. </summary>
+/// <summary> EF Core context for the message store: the update queue, chat lock/deferral state, recorded history, and per-chat context. </summary>
 public sealed class MessageStoreDbContext(DbContextOptions<MessageStoreDbContext> options) : DbContext(options)
 {
     /// <summary> Persisted update rows awaiting processing. </summary>
@@ -11,6 +11,12 @@ public sealed class MessageStoreDbContext(DbContextOptions<MessageStoreDbContext
 
     /// <summary> Per-chat lock and deferral state; a row exists once a chat has been seen. </summary>
     public DbSet<ChatRegistryRow> ChatRegistry => Set<ChatRegistryRow>();
+
+    /// <summary> Recorded processing turns, kept per chat and ordered by time. </summary>
+    public DbSet<ChatHistoryRow> ChatHistory => Set<ChatHistoryRow>();
+
+    /// <summary> Per-chat ongoing context; one row per chat, overwritten each turn. </summary>
+    public DbSet<ChatContextRow> ChatContext => Set<ChatContextRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +42,30 @@ public sealed class MessageStoreDbContext(DbContextOptions<MessageStoreDbContext
             entity.Property(row => row.ChatId).HasColumnName("chat_id").ValueGeneratedNever();
             entity.Property(row => row.LockedAt).HasColumnName("locked_at");
             entity.Property(row => row.DelayedUntil).HasColumnName("delayed_until");
+        });
+
+        modelBuilder.Entity<ChatHistoryRow>(entity =>
+        {
+            entity.ToTable("chat_history");
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(row => row.ChatId).HasColumnName("chat_id");
+            entity.Property(row => row.Timestamp).HasColumnName("timestamp");
+
+            // The turn's messages are stored together in a single jsonb column.
+            entity.OwnsMany(row => row.Messages, messages => messages.ToJson("messages"));
+
+            // History is read back as a chat's recent turns, ordered by time.
+            entity.HasIndex(row => new { row.ChatId, row.Timestamp });
+        });
+
+        modelBuilder.Entity<ChatContextRow>(entity =>
+        {
+            entity.ToTable("chat_context");
+            entity.HasKey(row => row.ChatId);
+            entity.Property(row => row.ChatId).HasColumnName("chat_id").ValueGeneratedNever();
+            entity.Property(row => row.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(row => row.Content).HasColumnName("content");
         });
     }
 }

@@ -1,5 +1,6 @@
 using Gcb.Api.Startup;
 using Gcb.Core.Configuration;
+using Gcb.Core.History;
 using Gcb.Core.Observability;
 using Gcb.Core.Processing;
 using Gcb.Core.Updates;
@@ -34,6 +35,7 @@ var connectionString = builder.Configuration.GetConnectionString("MessageStore")
     ?? throw new InvalidOperationException("Missing connection string 'ConnectionStrings:MessageStore'.");
 builder.Services.AddDbContext<MessageStoreDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<IMessageStore, PostgresMessageStore>();
+builder.Services.AddScoped<IChatContextStore, PostgresChatContextStore>();
 
 builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 {
@@ -49,8 +51,9 @@ builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 
 builder.Services.AddSingleton<OffsetStore>();
 
-// Processing: the wake signal is shared between ingest and the loop; the decision and stage are resolved per claim.
+// Processing: the wake signal is shared between ingest and the loop; the processor and its parts are resolved per iteration scope.
 builder.Services.AddSingleton<ProcessingSignal>();
+builder.Services.AddScoped<IChatUpdatesProcessor, ChatUpdatesProcessor>();
 builder.Services.AddScoped<ProcessingDecisionMaker>();
 builder.Services.AddScoped<LogOnlyProcessingStage>();
 

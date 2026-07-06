@@ -15,6 +15,7 @@ context: |
   - State what the system does. Add "does NOT do X" only when a cold reader would plausibly assume X is in scope; otherwise it's dead weight.
   - Change naming must be `cNNNN-short-description` where NNNN is a number in sequence from 0001 (e.g. `c0001-poll-and-log`).
   - Unit tests are implicitly required for all code, unless unreasonable or useless (then exclude from coverage if possible).
+  - Maintain ROADMAP.md after each change archiving.
 
 
 # Rules applied to YOU when generating each artifact. Not copied into the file.

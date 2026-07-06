@@ -1,6 +1,7 @@
 using Gcb.Api.Startup;
 using Gcb.Core.Configuration;
 using Gcb.Core.Observability;
+using Gcb.Core.Processing;
 using Gcb.Core.Updates;
 using Gcb.Database;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +14,13 @@ builder.Services
     .AddOptions<TelegramOptions>()
     .Bind(builder.Configuration.GetSection(TelegramOptions.SectionName));
 
+builder.Services
+    .AddOptions<ProcessingOptions>()
+    .Bind(builder.Configuration.GetSection(ProcessingOptions.SectionName));
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BotMetrics>();
+builder.Services.AddSingleton<BotIdentity>();
 builder.Services.AddHealthChecks();
 
 // Record the bot's meter; the Prometheus exporter exposes it at /metrics for Prometheus to scrape.
@@ -43,9 +49,20 @@ builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 
 builder.Services.AddSingleton<OffsetStore>();
 
+// Processing: the wake signal is shared between ingest and the loop; the decision and stage are resolved per claim.
+builder.Services.AddSingleton<ProcessingSignal>();
+builder.Services.AddScoped<ProcessingDecisionMaker>();
+builder.Services.AddScoped<LogOnlyProcessingStage>();
+
+// Placeholder seams filled by later changes (agent, chat-history, outbox); no behaviour yet.
+builder.Services.AddSingleton<IChatHistoryReader, NullChatHistoryReader>();
+builder.Services.AddSingleton<IAgent, NullAgent>();
+builder.Services.AddSingleton<IBotResponseSender, NullBotResponseSender>();
+
 // Registered before UpdateReceiver so a missing or rejected token aborts startup before polling begins.
 builder.Services.AddHostedService<TokenVerificationService>();
 builder.Services.AddHostedService<UpdateReceiver>();
+builder.Services.AddHostedService<ProcessingLoop>();
 
 var app = builder.Build();
 

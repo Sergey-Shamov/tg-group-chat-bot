@@ -15,7 +15,7 @@ public sealed class PostgresMessageStoreTests(PostgresFixture fixture) : IClassF
         // Each test starts from empty tables on the shared container.
         await using var dbContext = fixture.CreateContext();
         await dbContext.ChatUpdates.ExecuteDeleteAsync();
-        await dbContext.ChatLocks.ExecuteDeleteAsync();
+        await dbContext.ChatRegistry.ExecuteDeleteAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -85,7 +85,7 @@ public sealed class PostgresMessageStoreTests(PostgresFixture fixture) : IClassF
             Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
             {
                 await using var dbContext = fixture.CreateContext();
-                var store = new PostgresMessageStore(dbContext, _time);
+                var store = StoreFactory.Create(dbContext, _time);
                 return await store.ClaimAsync(CancellationToken.None);
             })));
 
@@ -113,10 +113,86 @@ public sealed class PostgresMessageStoreTests(PostgresFixture fixture) : IClassF
         Assert.Equal("arrived-during-work", only.Update.Text);
     }
 
+    [Fact]
+    public async Task Deferred_chat_is_not_claimed_until_its_instant_passes()
+    {
+        var start = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        await AppendAsync(chatId: 1, updateId: 1, time: start);
+
+        var batch = await ClaimAsync(start);
+        Assert.NotNull(batch);
+
+        var delayedUntil = start.GetUtcNow().AddSeconds(10);
+        await DeferAsync(batch.ChatId, delayedUntil, start);
+
+        // Before the deferral elapses: not claimable.
+        Assert.Null(await ClaimAsync(start));
+
+        // After it elapses: claimable again.
+        start.SetUtcNow(delayedUntil);
+        Assert.NotNull(await ClaimAsync(start));
+    }
+
+    [Fact]
+    public async Task Append_clears_a_deferral_making_the_chat_claimable_at_once()
+    {
+        var now = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        await AppendAsync(chatId: 1, updateId: 1, time: now);
+
+        var batch = await ClaimAsync(now);
+        Assert.NotNull(batch);
+        await DeferAsync(batch.ChatId, now.GetUtcNow().AddMinutes(1), now);
+        Assert.Null(await ClaimAsync(now));
+
+        // A new update for the deferred chat clears the deferral.
+        await AppendAsync(chatId: 1, updateId: 2, time: now);
+
+        Assert.NotNull(await ClaimAsync(now));
+    }
+
+    [Fact]
+    public async Task Defer_keeps_the_pending_updates()
+    {
+        var now = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        await AppendAsync(chatId: 1, updateId: 1, text: "kept", time: now);
+
+        var batch = await ClaimAsync(now);
+        Assert.NotNull(batch);
+        var delayedUntil = now.GetUtcNow().AddSeconds(10);
+        await DeferAsync(batch.ChatId, delayedUntil, now);
+
+        // After the deferral elapses, the same updates are still there to claim.
+        now.SetUtcNow(delayedUntil);
+        var next = await ClaimAsync(now);
+        Assert.NotNull(next);
+        var only = Assert.Single(next.Updates);
+        Assert.Equal("kept", only.Update.Text);
+    }
+
+    [Fact]
+    public async Task A_lock_older_than_the_lease_is_re_claimable_while_a_fresh_one_is_not()
+    {
+        var lease = TimeSpan.FromSeconds(30);
+        var start = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        await AppendAsync(chatId: 1, updateId: 1, time: start);
+
+        // First claim holds the lock.
+        var first = await ClaimAsync(start, lease);
+        Assert.NotNull(first);
+
+        // Within the lease: the chat is still exclusive.
+        start.SetUtcNow(DateTimeOffset.UnixEpoch.AddSeconds(29));
+        Assert.Null(await ClaimAsync(start, lease));
+
+        // Past the lease: the stale lock no longer excludes the chat.
+        start.SetUtcNow(DateTimeOffset.UnixEpoch.AddSeconds(31));
+        Assert.NotNull(await ClaimAsync(start, lease));
+    }
+
     private async Task AppendAsync(long chatId, int updateId, string? text = null, TimeProvider? time = null)
     {
         await using var dbContext = fixture.CreateContext();
-        var store = new PostgresMessageStore(dbContext, time ?? _time);
+        var store = StoreFactory.Create(dbContext, time ?? _time);
         await store.AppendAsync(
             new ChatUpdate
             {
@@ -128,17 +204,24 @@ public sealed class PostgresMessageStoreTests(PostgresFixture fixture) : IClassF
             CancellationToken.None);
     }
 
-    private async Task<ClaimedBatch?> ClaimAsync()
+    private async Task<ClaimedBatch?> ClaimAsync(TimeProvider? time = null, TimeSpan? lease = null)
     {
         await using var dbContext = fixture.CreateContext();
-        var store = new PostgresMessageStore(dbContext, _time);
+        var store = StoreFactory.Create(dbContext, time ?? _time, lease);
         return await store.ClaimAsync(CancellationToken.None);
     }
 
     private async Task CompleteAsync(ClaimedBatch batch)
     {
         await using var dbContext = fixture.CreateContext();
-        var store = new PostgresMessageStore(dbContext, _time);
+        var store = StoreFactory.Create(dbContext, _time);
         await store.CompleteAsync(batch, CancellationToken.None);
+    }
+
+    private async Task DeferAsync(long chatId, DateTimeOffset delayedUntil, TimeProvider time)
+    {
+        await using var dbContext = fixture.CreateContext();
+        var store = StoreFactory.Create(dbContext, time);
+        await store.DeferAsync(chatId, delayedUntil, CancellationToken.None);
     }
 }

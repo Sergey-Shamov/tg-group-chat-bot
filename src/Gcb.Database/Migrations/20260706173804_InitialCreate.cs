@@ -13,15 +13,16 @@ namespace Gcb.Database.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "chat_locks",
+                name: "chat_registry",
                 columns: table => new
                 {
                     chat_id = table.Column<long>(type: "bigint", nullable: false),
-                    locked_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    locked_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    delayed_until = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_chat_locks", x => x.chat_id);
+                    table.PrimaryKey("PK_chat_registry", x => x.chat_id);
                 });
 
             migrationBuilder.CreateTable(
@@ -49,7 +50,7 @@ namespace Gcb.Database.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "chat_locks");
+                name: "chat_registry");
 
             migrationBuilder.DropTable(
                 name: "chat_updates");

@@ -1,18 +1,23 @@
+using Gcb.Core.Configuration;
 using Gcb.Core.Updates;
 using Gcb.Database.Entities;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Microsoft.Extensions.Options;
 
 namespace Gcb.Database;
 
 /// <summary>
-///     PostgreSQL-backed <see cref="IMessageStore"/>. Per-chat exclusivity comes from the <c>chat_locks</c>
-///     primary key: racing claimers insert the same chat id and all but one get a uniqueness violation.
+///     PostgreSQL-backed <see cref="IMessageStore"/>. Each chat has a <c>chat_registry</c> row carrying its lock and
+///     deferral state. A claim atomically locks the oldest-waiting chat that is neither live-locked nor deferred;
+///     completing or deferring releases the lock, and deferral leaves the pending updates in place.
 /// </summary>
-public sealed class PostgresMessageStore(MessageStoreDbContext dbContext, TimeProvider timeProvider) : IMessageStore
+public sealed class PostgresMessageStore(
+    MessageStoreDbContext dbContext,
+    TimeProvider timeProvider,
+    IOptions<ProcessingOptions> options) : IMessageStore
 {
-    /// <summary> PostgreSQL SQLSTATE for a unique-constraint violation (another worker claimed the chat first). </summary>
-    private const string UniqueViolation = PostgresErrorCodes.UniqueViolation;
+    /// <summary> How long a lock is honoured; a lock older than this is treated as free so a stranded chat recovers. </summary>
+    private readonly TimeSpan _leaseDuration = options.Value.LockTimeout;
 
     public async Task AppendAsync(ChatUpdate update, CancellationToken cancellationToken)
     {
@@ -24,39 +29,63 @@ public sealed class PostgresMessageStore(MessageStoreDbContext dbContext, TimePr
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // Ensure a registry row exists and clear any deferral, so fresh activity makes the chat claimable at once.
+        await dbContext.Database.ExecuteSqlAsync(
+            $"""
+             INSERT INTO chat_registry (chat_id, locked_at, delayed_until)
+             VALUES ({update.ChatId}, NULL, NULL)
+             ON CONFLICT (chat_id) DO UPDATE SET delayed_until = NULL
+             """,
+            cancellationToken);
     }
 
     public async Task<ClaimedBatch?> ClaimAsync(CancellationToken cancellationToken)
     {
-        // Try candidates from oldest-waiting to newest; a lost race on one chat moves on to the next.
-        while (true)
+        var now = timeProvider.GetUtcNow();
+        var leaseCutoff = now - _leaseDuration;
+
+        // Atomically lock the oldest-waiting claimable chat: unlocked (or lease-expired), not deferred, and with pending
+        // updates. FOR UPDATE SKIP LOCKED lets concurrent claimers pass over a row another is taking, so no chat is
+        // claimed twice. Returns the locked chat id, or nothing when none is claimable.
+        var claimedChatIds = await dbContext.Database
+            .SqlQuery<long>(
+                $"""
+                 UPDATE chat_registry
+                 SET locked_at = {now}
+                 WHERE chat_id = (
+                     SELECT r.chat_id
+                     FROM chat_registry r
+                     WHERE (r.locked_at IS NULL OR r.locked_at <= {leaseCutoff})
+                       AND (r.delayed_until IS NULL OR r.delayed_until <= {now})
+                       AND EXISTS (SELECT 1 FROM chat_updates u WHERE u.chat_id = r.chat_id)
+                     ORDER BY (SELECT MIN(u.timestamp) FROM chat_updates u WHERE u.chat_id = r.chat_id)
+                     LIMIT 1
+                     FOR UPDATE SKIP LOCKED
+                 )
+                 RETURNING chat_id
+                 """)
+            .ToListAsync(cancellationToken);
+
+        if (claimedChatIds.Count == 0)
         {
-            var chatId = await OldestUnclaimedChatAsync(cancellationToken);
-            if (chatId is null)
-            {
-                return null;
-            }
-
-            var lockedAt = timeProvider.GetUtcNow();
-            if (!await TryLockAsync(chatId.Value, lockedAt, cancellationToken))
-            {
-                continue;
-            }
-
-            var updates = await dbContext.ChatUpdates
-                .AsNoTracking()
-                .Where(row => row.ChatId == chatId.Value)
-                .OrderBy(row => row.Id)
-                .Select(row => new ClaimedUpdate { RowId = row.Id, Update = row.Payload })
-                .ToListAsync(cancellationToken);
-
-            return new ClaimedBatch
-            {
-                ChatId = chatId.Value,
-                ClaimedAt = lockedAt,
-                Updates = updates,
-            };
+            return null;
         }
+
+        var chatId = claimedChatIds[0];
+        var updates = await dbContext.ChatUpdates
+            .AsNoTracking()
+            .Where(row => row.ChatId == chatId)
+            .OrderBy(row => row.Id)
+            .Select(row => new ClaimedUpdate { RowId = row.Id, Update = row.Payload })
+            .ToListAsync(cancellationToken);
+
+        return new ClaimedBatch
+        {
+            ChatId = chatId,
+            ClaimedAt = now,
+            Updates = updates,
+        };
     }
 
     public async Task CompleteAsync(ClaimedBatch batch, CancellationToken cancellationToken)
@@ -67,39 +96,39 @@ public sealed class PostgresMessageStore(MessageStoreDbContext dbContext, TimePr
             .Where(row => rowIds.Contains(row.Id))
             .ExecuteDeleteAsync(cancellationToken);
 
-        await dbContext.ChatLocks
+        // Release the lock; the chat stays in the registry, ready for future updates.
+        await dbContext.ChatRegistry
             .Where(row => row.ChatId == batch.ChatId)
-            .ExecuteDeleteAsync(cancellationToken);
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(row => row.LockedAt, (DateTimeOffset?)null)
+                    .SetProperty(row => row.DelayedUntil, (DateTimeOffset?)null),
+                cancellationToken);
     }
 
-    /// <summary> Finds the chat with the oldest pending update among chats not currently claimed, or null. </summary>
-    private async Task<long?> OldestUnclaimedChatAsync(CancellationToken cancellationToken)
+    public async Task DeferAsync(long chatId, DateTimeOffset delayedUntil, CancellationToken cancellationToken)
     {
-        var candidate = await dbContext.ChatUpdates
-            .Where(row => !dbContext.ChatLocks.Any(alock => alock.ChatId == row.ChatId))
-            .GroupBy(row => row.ChatId)
-            .Select(group => new { ChatId = group.Key, Oldest = group.Min(row => row.Timestamp) })
-            .OrderBy(group => group.Oldest)
-            .Select(group => (long?)group.ChatId)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return candidate;
+        // Release the lock and set the deferral; the chat's pending updates are left untouched.
+        await dbContext.ChatRegistry
+            .Where(row => row.ChatId == chatId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(row => row.LockedAt, (DateTimeOffset?)null)
+                    .SetProperty(row => row.DelayedUntil, delayedUntil),
+                cancellationToken);
     }
 
-    /// <summary> Inserts the chat's lock; returns false when another worker already holds it. </summary>
-    private async Task<bool> TryLockAsync(long chatId, DateTimeOffset lockedAt, CancellationToken cancellationToken)
+    public async Task<DateTimeOffset?> NearestDeferralAsync(CancellationToken cancellationToken)
     {
-        dbContext.ChatLocks.Add(new ChatLockRow { ChatId = chatId, LockedAt = lockedAt });
-        try
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: UniqueViolation })
-        {
-            // Another worker claimed this chat between selection and insert; detach and try the next candidate.
-            dbContext.Entry(dbContext.ChatLocks.Local.First(row => row.ChatId == chatId)).State = EntityState.Detached;
-            return false;
-        }
+        var now = timeProvider.GetUtcNow();
+
+        // Only deferrals still in the future matter, and only for chats that actually have pending updates to process.
+        var nearest = await dbContext.ChatRegistry
+            .Where(row => row.DelayedUntil != null
+                && row.DelayedUntil > now
+                && dbContext.ChatUpdates.Any(update => update.ChatId == row.ChatId))
+            .MinAsync(row => (DateTimeOffset?)row.DelayedUntil, cancellationToken);
+
+        return nearest;
     }
 }

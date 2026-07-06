@@ -12,7 +12,7 @@ public sealed class IngestEndToEndTests(PostgresFixture fixture) : IClassFixture
     {
         await using var dbContext = fixture.CreateContext();
         await dbContext.ChatUpdates.ExecuteDeleteAsync();
-        await dbContext.ChatLocks.ExecuteDeleteAsync();
+        await dbContext.ChatRegistry.ExecuteDeleteAsync();
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -37,12 +37,12 @@ public sealed class IngestEndToEndTests(PostgresFixture fixture) : IClassFixture
 
         await using (var writeContext = fixture.CreateContext())
         {
-            var store = new PostgresMessageStore(writeContext, TimeProvider.System);
+            var store = StoreFactory.Create(writeContext, TimeProvider.System);
             await store.AppendAsync(mapped, CancellationToken.None);
         }
 
         await using var readContext = fixture.CreateContext();
-        var readStore = new PostgresMessageStore(readContext, TimeProvider.System);
+        var readStore = StoreFactory.Create(readContext, TimeProvider.System);
         var batch = await readStore.ClaimAsync(CancellationToken.None);
 
         Assert.NotNull(batch);

@@ -20,4 +20,16 @@ public interface IMessageStore
     ///     arrived for that chat after the claim was taken.
     /// </summary>
     Task CompleteAsync(ClaimedBatch batch, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Defers a claimed chat until the given instant: releases the chat and leaves its pending updates in place,
+    ///     and the chat is not claimed again before that instant unless an appended update clears the deferral.
+    /// </summary>
+    Task DeferAsync(long chatId, DateTimeOffset delayedUntil, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Returns the earliest future deferral instant among chats with pending updates, or null when none is deferred.
+    ///     Lets the loop sleep exactly until the next chat becomes claimable rather than polling.
+    /// </summary>
+    Task<DateTimeOffset?> NearestDeferralAsync(CancellationToken cancellationToken);
 }

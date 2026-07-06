@@ -3,14 +3,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gcb.Database;
 
-/// <summary> EF Core context for the message store: the <c>chat_updates</c> queue and the <c>chat_locks</c> claims. </summary>
+/// <summary> EF Core context for the message store: the <c>chat_updates</c> queue and the <c>chat_registry</c> lock/deferral state. </summary>
 public sealed class MessageStoreDbContext(DbContextOptions<MessageStoreDbContext> options) : DbContext(options)
 {
     /// <summary> Persisted update rows awaiting processing. </summary>
     public DbSet<ChatUpdateRow> ChatUpdates => Set<ChatUpdateRow>();
 
-    /// <summary> Per-chat claims; a row exists exactly while its chat is claimed. </summary>
-    public DbSet<ChatLockRow> ChatLocks => Set<ChatLockRow>();
+    /// <summary> Per-chat lock and deferral state; a row exists once a chat has been seen. </summary>
+    public DbSet<ChatRegistryRow> ChatRegistry => Set<ChatRegistryRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,12 +29,13 @@ public sealed class MessageStoreDbContext(DbContextOptions<MessageStoreDbContext
             entity.HasIndex(row => new { row.ChatId, row.Timestamp });
         });
 
-        modelBuilder.Entity<ChatLockRow>(entity =>
+        modelBuilder.Entity<ChatRegistryRow>(entity =>
         {
-            entity.ToTable("chat_locks");
+            entity.ToTable("chat_registry");
             entity.HasKey(row => row.ChatId);
             entity.Property(row => row.ChatId).HasColumnName("chat_id").ValueGeneratedNever();
             entity.Property(row => row.LockedAt).HasColumnName("locked_at");
+            entity.Property(row => row.DelayedUntil).HasColumnName("delayed_until");
         });
     }
 }

@@ -1,5 +1,6 @@
 using Gcb.Core.Configuration;
 using Gcb.Core.Observability;
+using Gcb.Core.Processing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,7 @@ public sealed class UpdateReceiver(
     OffsetStore offsetStore,
     IServiceScopeFactory scopeFactory,
     BotMetrics metrics,
+    ProcessingSignal processingSignal,
     IOptions<TelegramOptions> options,
     ILogger<UpdateReceiver> logger) : BackgroundService
 {
@@ -93,6 +95,10 @@ public sealed class UpdateReceiver(
         }
 
         await store.AppendAsync(mapped, cancellationToken);
+
+        // Wake the processing loop: fresh activity may make this chat ready (or a mention may preempt its deferral).
+        processingSignal.Signal();
+
         logger.LogInformation(
             "Persisted update {UpdateId} in chat {ChatId} from {Sender} at {Timestamp:o}.",
             mapped.UpdateId,

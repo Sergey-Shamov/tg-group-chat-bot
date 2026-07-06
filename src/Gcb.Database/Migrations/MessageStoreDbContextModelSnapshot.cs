@@ -22,19 +22,23 @@ namespace Gcb.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Gcb.Database.Entities.ChatLockRow", b =>
+            modelBuilder.Entity("Gcb.Database.Entities.ChatRegistryRow", b =>
                 {
                     b.Property<long>("ChatId")
                         .HasColumnType("bigint")
                         .HasColumnName("chat_id");
 
-                    b.Property<DateTimeOffset>("LockedAt")
+                    b.Property<DateTimeOffset?>("DelayedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delayed_until");
+
+                    b.Property<DateTimeOffset?>("LockedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("locked_at");
 
                     b.HasKey("ChatId");
 
-                    b.ToTable("chat_locks", (string)null);
+                    b.ToTable("chat_registry", (string)null);
                 });
 
             modelBuilder.Entity("Gcb.Database.Entities.ChatUpdateRow", b =>

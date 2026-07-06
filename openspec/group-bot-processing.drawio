@@ -1,0 +1,179 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="D_xauykNwWGMxq4WGMDu">
+    <mxGraphModel dx="1712" dy="2048" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-4" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="pQyHkhJq1L6R6DkbWteR-2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="210" y="100" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-1" parent="1" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;" value="telegram api" vertex="1">
+          <mxGeometry height="80" width="120" x="150" y="-20" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-3" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="pQyHkhJq1L6R6DkbWteR-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-8" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="Gets updates" vertex="1">
+          <mxGeometry relative="1" x="0.1" y="-4" as="geometry">
+            <mxPoint x="26" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-11" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="pQyHkhJq1L6R6DkbWteR-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="300" y="140" />
+              <mxPoint x="300" y="140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-12" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-11" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="writes updates,&lt;br&gt;removes delay" vertex="1">
+          <mxGeometry relative="1" x="0.0545" y="-1" as="geometry">
+            <mxPoint x="-9" y="-21" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Polling service" vertex="1">
+          <mxGeometry height="60" width="120" x="150" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-14" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="pQyHkhJq1L6R6DkbWteR-13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="280" />
+              <mxPoint x="520" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-15" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-14" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="pulls oldest, not delayed, unlocked chat&lt;br&gt;and locks it" vertex="1">
+          <mxGeometry relative="1" x="0.0154" y="-2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-19" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="pQyHkhJq1L6R6DkbWteR-16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="660" y="180" />
+              <mxPoint x="660" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-20" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-19" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="pulls all unprocessed updates" vertex="1">
+          <mxGeometry relative="1" x="0.7081" y="-3" as="geometry">
+            <mxPoint x="36" y="13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-7" parent="1" style="shape=internalStorage;whiteSpace=wrap;html=1;backgroundOutline=1;" value="updates storage&lt;br&gt;&amp;amp;&lt;br&gt;chat registry (lock, delay)" vertex="1">
+          <mxGeometry height="110" width="240" x="400" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-17" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="pQyHkhJq1L6R6DkbWteR-16" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="420" />
+              <mxPoint x="520" y="420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-18" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-17" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="chat id" vertex="1">
+          <mxGeometry relative="1" x="-0.2" y="3" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-13" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="chat management loop" vertex="1">
+          <mxGeometry height="60" width="120" x="460" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-21" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.25;entryDx=0;entryDy=0;" target="pQyHkhJq1L6R6DkbWteR-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="540" />
+              <mxPoint x="770" y="540" />
+              <mxPoint x="770" y="153" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-22" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="decides chat too active:&lt;br&gt;assigns delay to chat,&lt;br&gt;unlocks it" vertex="1">
+          <mxGeometry relative="1" x="-0.7863" y="-3" as="geometry">
+            <mxPoint x="28" y="17" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-24" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="pQyHkhJq1L6R6DkbWteR-23" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="610" />
+              <mxPoint x="490" y="610" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-26" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-24" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="decides to process now:&lt;br&gt;- bot addressed directly or&lt;br&gt;- delay limit reached or&lt;br&gt;- chat not too active" vertex="1">
+          <mxGeometry relative="1" x="-0.1467" as="geometry">
+            <mxPoint x="-70" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-16" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="chat processing decision" vertex="1">
+          <mxGeometry height="60" width="120" x="460" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-32" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="pQyHkhJq1L6R6DkbWteR-31" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-40" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="pQyHkhJq1L6R6DkbWteR-29">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="760" />
+              <mxPoint x="570" y="840" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-23" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="chat processing" vertex="1">
+          <mxGeometry height="60" width="120" x="430" y="705" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-28" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="pQyHkhJq1L6R6DkbWteR-23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-27" parent="1" style="shape=internalStorage;whiteSpace=wrap;html=1;backgroundOutline=1;" value="chat history storage" vertex="1">
+          <mxGeometry height="90" width="210" x="610" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-29" parent="1" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;" value="Agent operations" vertex="1">
+          <mxGeometry height="80" width="140" x="590" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-36" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="pQyHkhJq1L6R6DkbWteR-35">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="530" y="1000" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-37" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-36" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="sends bot message &lt;br&gt;(or not if bot decided not to)" vertex="1">
+          <mxGeometry relative="1" x="-0.5" as="geometry">
+            <mxPoint x="70" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-38" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" target="pQyHkhJq1L6R6DkbWteR-7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="330" y="890" />
+              <mxPoint x="330" y="208" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-39" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-38" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="releases lock and&lt;br&gt;deletes updates" vertex="1">
+          <mxGeometry relative="1" x="-0.8217" y="2" as="geometry">
+            <mxPoint x="16" y="18" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-31" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="chat processing finish" vertex="1">
+          <mxGeometry height="60" width="120" x="430" y="860" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-33" edge="1" parent="1" source="pQyHkhJq1L6R6DkbWteR-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.881;entryY=0.978;entryDx=0;entryDy=0;entryPerimeter=0;" target="pQyHkhJq1L6R6DkbWteR-27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-34" connectable="0" parent="pQyHkhJq1L6R6DkbWteR-33" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="stores updates to history" vertex="1">
+          <mxGeometry relative="1" x="-0.1708" y="-1" as="geometry">
+            <mxPoint y="9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pQyHkhJq1L6R6DkbWteR-35" parent="1" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;" value="Telegram API" vertex="1">
+          <mxGeometry height="80" width="120" x="570" y="960" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

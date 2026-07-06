@@ -1,0 +1,5 @@
+schema: extended
+created: 2026-07-06
+goal: Persist per-chat message history (members and bot, by sender) in a hot
+  Postgres tier for time-frame retrieval; cold file archival and text search are
+  deferred. Also persist ongoing per-chat bot context.

@@ -1,0 +1,5 @@
+schema: extended
+created: 2026-07-06
+goal: "Base of processing: dynamically decide when to process a chat's updates
+  (defer while heated, preempt on direct mention, cap the wait), then run a
+  log-only processing stage in place of the agent."

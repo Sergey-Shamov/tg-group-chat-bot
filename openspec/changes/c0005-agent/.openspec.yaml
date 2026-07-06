@@ -1,0 +1,6 @@
+schema: extended
+created: 2026-07-06
+goal: "A simple MAF agent using Groq and OpenRouter models: given claimed
+  updates and the ongoing context, decide to participate or stay silent and, if
+  participating, produce reply text; the reply goes to the outbox placeholder
+  and the context is saved."

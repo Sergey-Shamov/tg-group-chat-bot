@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Manual, opt-in tests that call real LLM providers. Deliberately named without the ".Tests" suffix so the CI
+    test run (which targets the *.Tests projects) never builds or runs it. Run it locally with provider keys set
+    in the environment (GCB_GROQ_API_KEY, GCB_OPENROUTER_API_KEY); each test skips when its key is absent.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gcb.Core\Gcb.Core.csproj" />
+  </ItemGroup>
+
+</Project>

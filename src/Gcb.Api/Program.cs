@@ -1,4 +1,5 @@
 using Gcb.Api.Startup;
+using Gcb.Core.Agent;
 using Gcb.Core.Configuration;
 using Gcb.Core.History;
 using Gcb.Core.Observability;
@@ -6,6 +7,7 @@ using Gcb.Core.Processing;
 using Gcb.Core.Updates;
 using Gcb.Database;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
 using Telegram.Bot;
 
@@ -18,6 +20,10 @@ builder.Services
 builder.Services
     .AddOptions<ProcessingOptions>()
     .Bind(builder.Configuration.GetSection(ProcessingOptions.SectionName));
+
+builder.Services
+    .AddOptions<AgentOptions>()
+    .Bind(builder.Configuration.GetSection(AgentOptions.SectionName));
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BotMetrics>();
@@ -55,11 +61,46 @@ builder.Services.AddSingleton<OffsetStore>();
 builder.Services.AddSingleton<ProcessingSignal>();
 builder.Services.AddScoped<IChatUpdatesProcessor, ChatUpdatesProcessor>();
 builder.Services.AddScoped<ProcessingDecisionMaker>();
-builder.Services.AddScoped<LogOnlyProcessingStage>();
+builder.Services.AddScoped<AgentProcessingStage>();
 
-// Placeholder seams filled by later changes (agent, chat-history, outbox); no behaviour yet.
+// The chat participant agent: the shared provider-client builder, this agent's factory, and the turn owner. The
+// agent framework client is built once from configuration; a missing provider key fails loud at resolution.
+builder.Services.AddSingleton(sp =>
+{
+    var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
+    return new ProviderClientBuilder(new ProviderCredentials
+    {
+        GroqApiKey = RequireKey(options.GroqApiKey, nameof(AgentOptions.GroqApiKey)),
+        OpenRouterApiKey = RequireKey(options.OpenRouterApiKey, nameof(AgentOptions.OpenRouterApiKey)),
+    });
+});
+builder.Services.AddSingleton(sp =>
+{
+    var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
+    return new ChatParticipantAgentFactory(
+        sp.GetRequiredService<ProviderClientBuilder>(),
+        new ChatParticipantAgentSettings
+        {
+            Model = options.Model,
+            SummarizerModel = options.SummarizerModel,
+            CompactionMessageThreshold = options.CompactionMessageThreshold,
+        });
+});
+builder.Services.AddSingleton<IChatParticipant>(sp =>
+    new ChatParticipant(sp.GetRequiredService<ChatParticipantAgentFactory>().Create()));
+builder.Services.AddScoped<IAgent>(sp =>
+{
+    var options = sp.GetRequiredService<IOptions<AgentOptions>>().Value;
+    return new ChatAgent(
+        sp.GetRequiredService<IChatParticipant>(),
+        sp.GetRequiredService<IChatContextStore>(),
+        options.Model,
+        options.CallTimeout,
+        sp.GetRequiredService<ILogger<ChatAgent>>());
+});
+
+// Placeholder seams filled by later changes (chat-history read, outbox sending); no behaviour yet.
 builder.Services.AddSingleton<IChatHistoryReader, NullChatHistoryReader>();
-builder.Services.AddSingleton<IAgent, NullAgent>();
 builder.Services.AddSingleton<IBotResponseSender, NullBotResponseSender>();
 
 // Registered before UpdateReceiver so a missing or rejected token aborts startup before polling begins.
@@ -73,6 +114,12 @@ app.MapHealthChecks("/health");
 app.MapPrometheusScrapingEndpoint(); // exposes /metrics
 
 app.Run();
+
+// Fails startup loud when a required provider API key is missing, rather than deferring to an opaque 401 at call time.
+static string RequireKey(string value, string name) =>
+    string.IsNullOrWhiteSpace(value)
+        ? throw new InvalidOperationException($"Agent provider key is missing. Set '{AgentOptions.SectionName}:{name}'.")
+        : value;
 
 /// <summary> Exposed so integration tests can host the app via <c>WebApplicationFactory</c>. </summary>
 public partial class Program;

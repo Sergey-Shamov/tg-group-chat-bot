@@ -9,26 +9,38 @@
  ✅  c0002 · Updates storage & retrieval
  │     per-chat queue; claim / complete; metrics
  │
- ┝━━ ▶ YOU ARE HERE ━━━━━━━━━━━━━━━━━━━━━━━━━
- │
- ◉  c0003 · Processing launch                🔨
+ ✅  c0003 · Processing launch                🔨
  │     defer while heated, preempt on direct
  │     mention, cap the wait; log-only stage
  │
- ○  c0004 · Chat history
+ ✅  c0004 · Chat history
  │     verbatim messages + bot replies
  │     (grow the model later — e.g. bot-described
  │     subject); hot Postgres now, cold + search later
  │
- ○  c0005 · Initial agent
+ ✅  c0005 · Initial agent
  │     decide whether to participate & what to say;
  │     JSON reply → outbox; store reply to history
  │     (c0004); provider keys in config
  │
+ ┝━━ ▶ YOU ARE HERE ━━━━━━━━━━━━━━━━━━━━━━━━━
+ │
+ ○  c0006 · Message sending: send agent message to telegram api
+ │
  ○  First live test
  │     add it to a real chat, see how it fares
+ │
+ ○  Agent improvements: support for non-message updates, more output parameters,...
+ │
  ▼
 ```
+
+## Tech Debt
+
+_Things we better fix_
+
+- Prevent overloading the agent with a huge updates batch. Needs research, might be a non issue due to huge context window.
+- Processing failure management: prevent forever retrying the same chat.
 
 ## 💭 Backlog
 

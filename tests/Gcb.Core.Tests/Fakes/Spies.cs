@@ -1,3 +1,4 @@
+using Gcb.Core.Agent;
 using Gcb.Core.Processing;
 using Gcb.Core.Updates;
 
@@ -16,28 +17,35 @@ public sealed class SpyChatHistoryReader : IChatHistoryReader
     }
 }
 
-/// <summary> Records that the agent was asked to consider a batch, and does nothing else. </summary>
+/// <summary> Returns a configured outcome and records the batch it was asked to consider. </summary>
 public sealed class SpyAgent : IAgent
 {
+    /// <summary> The outcome the agent returns for each turn; defaults to a completed silent turn. </summary>
+    public AgentOutcome Outcome { get; set; } = new() { Decision = AgentDecision.Silent, Completed = true };
+
     /// <summary> How many times the agent was invoked. </summary>
     public int ConsiderCount { get; private set; }
 
-    public Task ConsiderAsync(ClaimedBatch batch, IReadOnlyList<ChatUpdate> history, CancellationToken cancellationToken)
+    public Task<AgentOutcome> ConsiderAsync(ClaimedBatch batch, IReadOnlyList<ChatUpdate> history, CancellationToken cancellationToken)
     {
         ConsiderCount++;
-        return Task.CompletedTask;
+        return Task.FromResult(Outcome);
     }
 }
 
-/// <summary> Records any attempt to send a bot reply. In this change nothing should ever be sent. </summary>
+/// <summary> Records replies enqueued for sending. </summary>
 public sealed class SpyBotResponseSender : IBotResponseSender
 {
     /// <summary> How many times a reply was enqueued for sending. </summary>
     public int EnqueueCount { get; private set; }
 
+    /// <summary> The text of the most recently enqueued reply. </summary>
+    public string? LastText { get; private set; }
+
     public Task EnqueueAsync(long chatId, string text, CancellationToken cancellationToken)
     {
         EnqueueCount++;
+        LastText = text;
         return Task.CompletedTask;
     }
 }

@@ -23,7 +23,7 @@ public interface IChatUpdatesProcessor
 public sealed class ChatUpdatesProcessor(
     IMessageStore store,
     ProcessingDecisionMaker decisionMaker,
-    LogOnlyProcessingStage stage,
+    AgentProcessingStage stage,
     TimeProvider timeProvider,
     IOptions<ProcessingOptions> options,
     ILogger<ChatUpdatesProcessor> logger) : IChatUpdatesProcessor

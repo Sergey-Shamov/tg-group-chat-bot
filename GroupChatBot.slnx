@@ -8,5 +8,6 @@
     <Project Path="tests/Gcb.Api.Tests/Gcb.Api.Tests.csproj" />
     <Project Path="tests/Gcb.Core.Tests/Gcb.Core.Tests.csproj" />
     <Project Path="tests/Gcb.Database.Tests/Gcb.Database.Tests.csproj" />
+    <Project Path="tests/Gcb.ManualTests/Gcb.ManualTests.csproj" />
   </Folder>
 </Solution>

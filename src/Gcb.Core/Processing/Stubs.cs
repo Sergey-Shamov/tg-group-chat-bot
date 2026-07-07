@@ -13,13 +13,6 @@ public interface IChatHistoryReader
     Task<IReadOnlyList<ChatUpdate>> ReadRecentAsync(long chatId, TimeSpan window, CancellationToken cancellationToken);
 }
 
-/// <summary> Decides whether and what the bot replies for a batch. Placeholder: does nothing until the agent exists. </summary>
-public interface IAgent
-{
-    /// <summary> Considers the chat's updates and history; no-op in this change. </summary>
-    Task ConsiderAsync(ClaimedBatch batch, IReadOnlyList<ChatUpdate> history, CancellationToken cancellationToken);
-}
-
 /// <summary> Sends the bot's reply at its own pace via an outbox. Placeholder: does nothing until sending exists. </summary>
 public interface IBotResponseSender
 {
@@ -33,14 +26,6 @@ public sealed class NullChatHistoryReader : IChatHistoryReader
 {
     public Task<IReadOnlyList<ChatUpdate>> ReadRecentAsync(long chatId, TimeSpan window, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ChatUpdate>>([]);
-}
-
-/// <summary> No-op agent placeholder. </summary>
-[ExcludeFromCodeCoverage]
-public sealed class NullAgent : IAgent
-{
-    public Task ConsiderAsync(ClaimedBatch batch, IReadOnlyList<ChatUpdate> history, CancellationToken cancellationToken) =>
-        Task.CompletedTask;
 }
 
 /// <summary> No-op bot-response sender placeholder. </summary>

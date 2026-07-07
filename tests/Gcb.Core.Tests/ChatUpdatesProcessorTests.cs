@@ -1,3 +1,4 @@
+using Gcb.Core.Agent;
 using Gcb.Core.Configuration;
 using Gcb.Core.Processing;
 using Gcb.Core.Tests.Fakes;
@@ -90,8 +91,9 @@ public sealed class ChatUpdatesProcessorTests
         var opts = Options.Create(options ?? new ProcessingOptions());
         var time = new FixedTimeProvider(Now);
         var decisionMaker = new ProcessingDecisionMaker(new BotIdentity(), time, opts);
-        var stage = new LogOnlyProcessingStage(
-            store, new NullChatHistoryReader(), new NullAgent(), opts, NullLogger<LogOnlyProcessingStage>.Instance);
+        var stage = new AgentProcessingStage(
+            store, new NullChatHistoryReader(), new SpyAgent(), new NullBotResponseSender(), time, opts,
+            NullLogger<AgentProcessingStage>.Instance);
         return new ChatUpdatesProcessor(store, decisionMaker, stage, time, opts, NullLogger<ChatUpdatesProcessor>.Instance);
     }
 

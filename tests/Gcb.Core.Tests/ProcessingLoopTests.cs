@@ -1,3 +1,4 @@
+using Gcb.Core.Agent;
 using Gcb.Core.Configuration;
 using Gcb.Core.Processing;
 using Gcb.Core.Tests.Fakes;
@@ -62,9 +63,9 @@ public sealed class ProcessingLoopTests
         services.AddSingleton(new BotIdentity());
         services.AddScoped<IChatUpdatesProcessor, ChatUpdatesProcessor>();
         services.AddScoped<ProcessingDecisionMaker>();
-        services.AddScoped<LogOnlyProcessingStage>();
+        services.AddScoped<AgentProcessingStage>();
         services.AddSingleton<IChatHistoryReader, NullChatHistoryReader>();
-        services.AddSingleton<IAgent, NullAgent>();
+        services.AddSingleton<IAgent, SpyAgent>();
         services.AddSingleton<IBotResponseSender, NullBotResponseSender>();
         var provider = services.BuildServiceProvider();
 

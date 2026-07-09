@@ -23,9 +23,9 @@
  │     JSON reply → outbox; store reply to history
  │     (c0004); provider keys in config
  │
- ┝━━ ▶ YOU ARE HERE ━━━━━━━━━━━━━━━━━━━━━━━━━
+ ✅  c0006 · Message sending: send agent message to telegram api
  │
- ○  c0006 · Message sending: send agent message to telegram api
+ ┝━━ ▶ YOU ARE HERE ━━━━━━━━━━━━━━━━━━━━━━━━━
  │
  ○  First live test
  │     add it to a real chat, see how it fares
@@ -46,6 +46,7 @@ _Things we better fix_
 
 _From [VISION.md](VISION.md) — planned, not yet scheduled._
 
+- **addressing chat members** - let the agent decide whether to write a regular message to chat or to reply to a specific message.
 - **`direct-address`** — handle being addressed directly; separate a side-conversation from the main thread.
 - **`history-recall`** — search history for reasoning and to recall what members said.
 - **`web-search`** — look up facts and knowledge externally.

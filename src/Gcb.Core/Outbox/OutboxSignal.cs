@@ -1,0 +1,30 @@
+namespace Gcb.Core.Outbox;
+
+/// <summary>
+///     An in-process wake signal between enqueuing a reply and the outbox worker. Enqueue raises it; the worker
+///     waits on it while the queue is empty and resumes when signalled or when its timeout elapses. Coalescing:
+///     many raises before a wait count as one, so a burst wakes the worker once.
+/// </summary>
+public sealed class OutboxSignal : IDisposable
+{
+    private readonly SemaphoreSlim _semaphore = new(0, 1);
+
+    /// <summary> Wakes the worker. Extra raises before the worker wakes are coalesced into one. </summary>
+    public void Signal()
+    {
+        try
+        {
+            _semaphore.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // Already signalled and not yet consumed; the pending wake covers this raise.
+        }
+    }
+
+    /// <summary> Waits until signalled or the timeout elapses. Returns true if signalled, false on timeout. </summary>
+    public Task<bool> WaitAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
+        _semaphore.WaitAsync(timeout, cancellationToken);
+
+    public void Dispose() => _semaphore.Dispose();
+}

@@ -20,14 +20,17 @@ public sealed class BotMetricsTests
         using var received = new MetricCollector<long>(meterFactory, BotMetrics.MeterName, "gcb.updates.received");
         using var cycles = new MetricCollector<long>(meterFactory, BotMetrics.MeterName, "gcb.polling.cycles");
         using var errors = new MetricCollector<long>(meterFactory, BotMetrics.MeterName, "gcb.polling.errors");
+        using var sendFailures = new MetricCollector<long>(meterFactory, BotMetrics.MeterName, "gcb.send.failures");
 
         metrics.UpdateReceived();
         metrics.UpdateReceived();
         metrics.PollingCycle();
         metrics.PollingError();
+        metrics.SendFailure();
 
         Assert.Equal(2, received.GetMeasurementSnapshot().Sum(m => m.Value));
         Assert.Equal(1, cycles.GetMeasurementSnapshot().Sum(m => m.Value));
         Assert.Equal(1, errors.GetMeasurementSnapshot().Sum(m => m.Value));
+        Assert.Equal(1, sendFailures.GetMeasurementSnapshot().Sum(m => m.Value));
     }
 }

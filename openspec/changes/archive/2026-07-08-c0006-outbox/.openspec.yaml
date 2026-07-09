@@ -1,0 +1,6 @@
+schema: extended
+created: 2026-07-07
+goal: "Send the agent's reply to the chat: a durable outbox persists each reply
+  and a background worker sends it to Telegram as soon as possible via the
+  ingestion client, deleting it on success and dropping it on a permanent
+  failure. Adds a metric for skipped sends."

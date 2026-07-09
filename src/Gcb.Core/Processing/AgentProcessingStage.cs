@@ -1,5 +1,6 @@
 using Gcb.Core.Agent;
 using Gcb.Core.Configuration;
+using Gcb.Core.Outbox;
 using Gcb.Core.Updates;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

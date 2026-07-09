@@ -3,6 +3,7 @@ using Gcb.Core.Agent;
 using Gcb.Core.Configuration;
 using Gcb.Core.History;
 using Gcb.Core.Observability;
+using Gcb.Core.Outbox;
 using Gcb.Core.Processing;
 using Gcb.Core.Updates;
 using Gcb.Database;
@@ -25,6 +26,10 @@ builder.Services
     .AddOptions<AgentOptions>()
     .Bind(builder.Configuration.GetSection(AgentOptions.SectionName));
 
+builder.Services
+    .AddOptions<OutboxOptions>()
+    .Bind(builder.Configuration.GetSection(OutboxOptions.SectionName));
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<BotMetrics>();
 builder.Services.AddSingleton<BotIdentity>();
@@ -42,6 +47,7 @@ var connectionString = builder.Configuration.GetConnectionString("MessageStore")
 builder.Services.AddDbContext<MessageStoreDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<IMessageStore, PostgresMessageStore>();
 builder.Services.AddScoped<IChatContextStore, PostgresChatContextStore>();
+builder.Services.AddScoped<IOutboxStore, PostgresOutboxStore>();
 
 builder.Services.AddSingleton<ITelegramBotClient>(sp =>
 {
@@ -99,9 +105,15 @@ builder.Services.AddScoped<IAgent>(sp =>
         sp.GetRequiredService<ILogger<ChatAgent>>());
 });
 
-// Placeholder seams filled by later changes (chat-history read, outbox sending); no behaviour yet.
+// Outbox: enqueuing a reply persists it and wakes the worker, which sends it to Telegram via the ingestion client.
+// The signal and sender are shared; the response sender and store are per-scope like the other stores.
+builder.Services.AddSingleton<OutboxSignal>();
+builder.Services.AddSingleton<OutboxSender>();
+builder.Services.AddScoped<IBotResponseSender, OutboxResponseSender>();
+builder.Services.AddHostedService<OutboxWorker>();
+
+// Placeholder seam filled by a later change (chat-history read); no behaviour yet.
 builder.Services.AddSingleton<IChatHistoryReader, NullChatHistoryReader>();
-builder.Services.AddSingleton<IBotResponseSender, NullBotResponseSender>();
 
 // Registered before UpdateReceiver so a missing or rejected token aborts startup before polling begins.
 builder.Services.AddHostedService<TokenVerificationService>();

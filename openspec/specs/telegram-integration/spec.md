@@ -63,3 +63,12 @@ The app SHALL treat transient Bot API failures as recoverable: it SHALL retry re
 - **WHEN** a request to the Bot API fails transiently
 - **THEN** the app retries and continues receiving updates once the API recovers
 
+### Requirement: Send a message to a chat
+
+The app SHALL send a text message to a chat through the Bot API, using the same connection it receives updates on.
+
+#### Scenario: Message sent
+
+- **WHEN** the app sends a text message to a chat it belongs to
+- **THEN** the message is delivered to that chat through the Bot API
+

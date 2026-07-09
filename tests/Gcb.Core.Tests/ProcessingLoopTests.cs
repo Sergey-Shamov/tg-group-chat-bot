@@ -1,5 +1,6 @@
 using Gcb.Core.Agent;
 using Gcb.Core.Configuration;
+using Gcb.Core.Outbox;
 using Gcb.Core.Processing;
 using Gcb.Core.Tests.Fakes;
 using Gcb.Core.Updates;
@@ -66,7 +67,7 @@ public sealed class ProcessingLoopTests
         services.AddScoped<AgentProcessingStage>();
         services.AddSingleton<IChatHistoryReader, NullChatHistoryReader>();
         services.AddSingleton<IAgent, SpyAgent>();
-        services.AddSingleton<IBotResponseSender, NullBotResponseSender>();
+        services.AddSingleton<IBotResponseSender, SpyBotResponseSender>();
         var provider = services.BuildServiceProvider();
 
         return new ProcessingLoop(

@@ -1,4 +1,5 @@
 using Gcb.Core.Agent;
+using Gcb.Core.Outbox;
 using Gcb.Core.Processing;
 using Gcb.Core.Updates;
 

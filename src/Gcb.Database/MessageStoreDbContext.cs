@@ -18,6 +18,9 @@ public sealed class MessageStoreDbContext(DbContextOptions<MessageStoreDbContext
     /// <summary> Per-chat ongoing context; one row per chat, overwritten each turn. </summary>
     public DbSet<ChatContextRow> ChatContext => Set<ChatContextRow>();
 
+    /// <summary> Queued bot replies awaiting delivery; a row is removed once its reply is sent or dropped. </summary>
+    public DbSet<OutboxMessageRow> OutboxMessages => Set<OutboxMessageRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ChatUpdateRow>(entity =>
@@ -66,6 +69,16 @@ public sealed class MessageStoreDbContext(DbContextOptions<MessageStoreDbContext
             entity.Property(row => row.ChatId).HasColumnName("chat_id").ValueGeneratedNever();
             entity.Property(row => row.UpdatedAt).HasColumnName("updated_at");
             entity.Property(row => row.Content).HasColumnName("content");
+        });
+
+        modelBuilder.Entity<OutboxMessageRow>(entity =>
+        {
+            entity.ToTable("outbox_message");
+            entity.HasKey(row => row.Id);
+            entity.Property(row => row.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(row => row.ChatId).HasColumnName("chat_id");
+            entity.Property(row => row.Text).HasColumnName("text");
+            entity.Property(row => row.CreatedAt).HasColumnName("created_at");
         });
     }
 }

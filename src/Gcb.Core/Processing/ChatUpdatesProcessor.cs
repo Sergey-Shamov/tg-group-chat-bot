@@ -52,6 +52,7 @@ public sealed class ChatUpdatesProcessor(
             }
             else
             {
+                logger.LogInformation("Selected chat {ChatId} for processing.", batch.ChatId);
                 await stage.ProcessAsync(batch, deadline.Token);
             }
         }

@@ -15,6 +15,7 @@ public sealed class BotMetrics : IDisposable
     private readonly Counter<long> _updatesReceived;
     private readonly Counter<long> _pollingCycles;
     private readonly Counter<long> _pollingErrors;
+    private readonly Counter<long> _sendFailures;
 
     public BotMetrics(IMeterFactory meterFactory)
     {
@@ -31,6 +32,10 @@ public sealed class BotMetrics : IDisposable
             "gcb.polling.errors",
             unit: "{error}",
             description: "Failed attempts to fetch updates.");
+        _sendFailures = _meter.CreateCounter<long>(
+            "gcb.send.failures",
+            unit: "{reply}",
+            description: "Replies dropped without being delivered (not retried).");
     }
 
     /// <summary> Records one update received from Telegram. </summary>
@@ -41,6 +46,9 @@ public sealed class BotMetrics : IDisposable
 
     /// <summary> Records one failed attempt to fetch updates. </summary>
     public void PollingError() => _pollingErrors.Add(1);
+
+    /// <summary> Records one reply skipped: dropped as permanently undeliverable and not retried. </summary>
+    public void SendFailure() => _sendFailures.Add(1);
 
     public void Dispose() => _meter.Dispose();
 }

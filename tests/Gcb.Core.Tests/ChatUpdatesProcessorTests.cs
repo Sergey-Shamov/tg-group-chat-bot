@@ -92,7 +92,7 @@ public sealed class ChatUpdatesProcessorTests
         var time = new FixedTimeProvider(Now);
         var decisionMaker = new ProcessingDecisionMaker(new BotIdentity(), time, opts);
         var stage = new AgentProcessingStage(
-            store, new NullChatHistoryReader(), new SpyAgent(), new NullBotResponseSender(), time, opts,
+            store, new NullChatHistoryReader(), new SpyAgent(), new SpyBotResponseSender(), time, opts,
             NullLogger<AgentProcessingStage>.Instance);
         return new ChatUpdatesProcessor(store, decisionMaker, stage, time, opts, NullLogger<ChatUpdatesProcessor>.Instance);
     }

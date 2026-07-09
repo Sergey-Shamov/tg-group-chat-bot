@@ -40,6 +40,7 @@ public sealed class ChatAgent(
         string? rawDecision;
         try
         {
+            logger.LogInformation("Running the agent for chat {ChatId} on {MessageCount} message(s).", batch.ChatId, input.Count);
             rawDecision = await RunBoundedAsync(session, userMessage, cancellationToken);
         }
         catch (Exception ex) when (IsProviderFailure(ex, cancellationToken))
@@ -50,6 +51,8 @@ public sealed class ChatAgent(
         }
 
         var decision = AgentDecision.Parse(rawDecision);
+        logger.LogInformation(
+            "Agent decided for chat {ChatId}: {Decision}.", batch.ChatId, decision.Reply ? "reply" : "stay silent");
 
         // Persist the updated session before reporting success. A persist failure loses this turn's context but
         // still completes the turn — the next turn restores the last good session or starts fresh.

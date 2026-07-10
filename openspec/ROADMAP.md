@@ -25,10 +25,9 @@
  │
  ✅  c0006 · Message sending: send agent message to telegram api
  │
- ┝━━ ▶ YOU ARE HERE ━━━━━━━━━━━━━━━━━━━━━━━━━
+ ✅  First live test - successful
  │
- ○  First live test
- │     add it to a real chat, see how it fares
+ ┝━━ ▶ YOU ARE HERE ━━━━━━━━━━━━━━━━━━━━━━━━━
  │
  ○  Agent improvements: support for non-message updates, more output parameters,...
  │

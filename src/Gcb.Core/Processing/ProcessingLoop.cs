@@ -35,7 +35,6 @@ public sealed class ProcessingLoop(
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                // Shutting down.
             }
         }
     }

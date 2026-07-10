@@ -84,7 +84,38 @@ The core pipeline is functional: polling → storage → processing → agent �
 
 ### Architecture
 
-![Processing flow](openspec/group-bot-processing.drawio.png)
+```mermaid
+flowchart TD
+    TA_IN((Telegram API))
+    TA_OUT((Telegram API))
+    
+    PS[Polling service]
+    US[(Updates storage &\nchat registry)]
+    CML[Chat management loop]
+    CPD[Chat processing decision]
+    CP[Chat processing]
+    CPF[Chat processing finish]
+    CHS[(Chat history storage)]
+    AO{Agent operations}
+
+    TA_IN -->|Gets updates| PS
+    PS -->|Writes updates,\nremoves delay| US
+    
+    US -->|Pulls oldest, not delayed,\nunlocked chat and locks it| CML
+    CML -->|Chat ID| CPD
+    US -.->|Pulls all unprocessed updates| CPD
+    
+    CPD -->|Decides chat too active:\nassigns delay to chat,\nunlocks it| US
+    CPD -->|Decides to process now:\n- bot addressed directly\n- delay limit reached\n- chat not too active| CP
+    
+    CHS -->|Reads history| CP
+    CP <-->|Generates response| AO
+    CP --> CPF
+    
+    CPF -->|Releases lock and\ndeletes updates| US
+    CPF -->|Stores updates to history| CHS
+    CPF -->|Sends bot message\n(if agent decided to reply)| TA_OUT
+```
 
 
 ```

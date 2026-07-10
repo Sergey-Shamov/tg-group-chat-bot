@@ -114,7 +114,7 @@ flowchart TD
     
     CPF -->|Releases lock and\ndeletes updates| US
     CPF -->|Stores updates to history| CHS
-    CPF -->|Sends bot message\n(if agent decided to reply)| TA_OUT
+    CPF -->|"Sends bot message\n(if agent decided to reply)"| TA_OUT
 ```
 
 
